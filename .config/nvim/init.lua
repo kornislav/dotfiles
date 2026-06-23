@@ -1,0 +1,309 @@
+-- Set <space> as the leader key
+-- See `:h mapleader`
+-- NOTE: Must happen before plugins are loaded (otherwise wrong leader will be used)
+vim.g.mapleader = ' '
+vim.g.maplocalleader = ' '
+
+-- Bootstrap lazy.nvim (The Plugin Manager)
+local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
+if not vim.loop.fs_stat(lazypath) then
+    vim.fn.system({
+        "git", "clone", "--filter=blob:none",
+        "https://github.com/folke/lazy.nvim.git", "--branch=stable", lazypath,
+    })
+end
+vim.opt.rtp:prepend(lazypath)
+
+-- Setup Plugins
+require("lazy").setup({
+    {
+        "oxfist/night-owl.nvim",
+        lazy = false,
+        priority = 1000,
+        config = function()
+            require("night-owl").setup({
+                transparent_background = true
+            })
+            vim.cmd.colorscheme("night-owl")
+        end,
+    },
+    {
+        "nvim-treesitter/nvim-treesitter",
+        lazy = false,
+        build = ":TSUpdate",
+        config = function()
+            require('nvim-treesitter').install({ 'c', 'cpp', 'lua', 'vim', 'vimdoc', 'cmake' }):wait(300000)
+        end
+    },
+    {
+        "neovim/nvim-lspconfig",
+        config = function()
+            local capabilities = require('cmp_nvim_lsp').default_capabilities()
+            -- Initialize clangd
+            vim.lsp.config('clangd', {
+                -- clangd will automatically look for compile_commands.json
+                cmd = { "clangd", "--background-index" },
+                capabilities = capabilities,
+            })
+            vim.lsp.enable('clangd')
+
+            vim.lsp.config('lua_ls', {
+                capabilities = capabilities,
+            })
+            vim.lsp.enable('lua_ls')
+
+            vim.api.nvim_create_autocmd('LspAttach', {
+                desc = 'LSP actions',
+                callback = function(event)
+                    vim.keymap.set('n', 'K', vim.lsp.buf.hover, { desc = "Hover Documentation" })
+                    vim.keymap.set('n', 'gd', vim.lsp.buf.definition, { desc = "Go to Definition" })
+                    vim.keymap.set('n', '<leader>a', '<cmd>LspClangdSwitchSourceHeader<cr>', {
+                        buffer = event.buf,
+                        desc = "Switch Source/Header (C/C++)",
+                    })
+                    vim.keymap.set('n', '<leader>gn', function() vim.diagnostic.jump { count = 1} end)
+                    vim.keymap.set('n', '<leader>gp', function() vim.diagnostic.jump { count = -1} end)
+
+                    local fzf = require('fzf-lua')
+                    vim.keymap.set('n', '<leader>fs', fzf.lsp_document_symbols, { desc = "Document Symbols" })
+
+                    vim.keymap.set({ 'n', 'v' }, '<leader>ca', fzf.lsp_code_actions, {
+                        buffer = event.buf,
+                        desc = "Code Action",
+                    })
+
+                    vim.api.nvim_create_autocmd('BufWritePre', {
+                        buffer = event.buf,
+                        desc = "Format on save",
+                        callback = function()
+                            vim.lsp.buf.format { async = false, bufnr = event.buf }
+                        end
+                    })
+                end
+            })
+        end
+    },
+    {
+        "mfussenegger/nvim-dap",
+        dependencies = {
+            "rcarriga/nvim-dap-ui",
+            "nvim-neotest/nvim-nio",
+        },
+        config = function()
+            local dap = require('dap')
+            local dapui = require('dapui')
+
+            dapui.setup()
+
+            dap.listeners.after.event_initialized["dapui_config"] = function()
+                dapui.open()
+            end
+            dap.listeners.after.event_terminated["dapui_config"] = function()
+                dapui.close()
+            end
+            dap.listeners.after.event_exited["dapui_config"] = function()
+                dapui.close()
+            end
+
+            dap.adapters.lldb = {
+                type = "executable",
+                command = "/usr/bin/lldb-dap",
+                name = "lldb",
+            }
+
+            dap.configurations.cpp = {
+                {
+                    name = "Launch Debugger",
+                    type = "lldb",
+                    request = "launch",
+                    program = function()
+                        return vim.fn.input("Path to executable: ", vim.fn.getcwd() .. "/", "file")
+                    end,
+                    cwd = function()
+                        return vim.fn.input("Working directory: ", vim.fn.getcwd() .. "/", "dir")
+                    end,
+                    stopOnEntry = false,
+                    args = {},
+                },
+            }
+
+            vim.keymap.set("n", "<F5>", dap.continue, { desc = "Debug: Start/Continue" })
+            vim.keymap.set("n", "<leader>dq", dap.terminate, { desc = "Debug: Stop Debugging" })
+            vim.keymap.set("n", "<F9>", dap.toggle_breakpoint, { desc = "Debug: Toggle Breakpoint" })
+            vim.keymap.set("n", "<F10>", dap.step_over, { desc = "Debug: Step Over" })
+            vim.keymap.set("n", "<F11>", dap.step_into, { desc = "Debug: Step Into" })
+            vim.keymap.set("n", "<F12>", dap.step_out, { desc = "Debug: Step Out" })
+            vim.keymap.set("n", "<leader>de", function() require('dapui').eval() end, { desc = "Debug: Evaluate" })
+            vim.keymap.set("n", "<leader>k", dap.up, { desc = "Debug: Go Up Stack Frame" })
+            vim.keymap.set("n", "<leader>j", dap.down, { desc = "Debug: Go Down Stack Frame" })
+        end,
+    },
+    {
+        "ibhagwan/fzf-lua",
+        dependencies = { "nvim-tree/nvim-web-devicons" },
+        config = function()
+            local fzf = require("fzf-lua")
+
+            fzf.setup({
+                -- This forces fzf-lua to use a sleek floating window profile
+                winopts = { height = 0.85, width = 0.80 },
+                grep = { rg_glob = true },
+            })
+
+            vim.keymap.set("n", "<leader>ff", fzf.global, { desc = "Find Files" })
+            vim.keymap.set("n", "<leader>fg", fzf.live_grep, { desc = "Live Grep (Search Text)" })
+            vim.keymap.set("n", "<leader>fb", fzf.buffers, { desc = "Find Open Buffers" })
+            vim.keymap.set("n", "<leader>fh", fzf.help_tags, { desc = "Search Help Tags" })
+        end
+    },
+    {
+        "hrsh7th/nvim-cmp",
+        dependencies = {
+            "hrsh7th/cmp-nvim-lsp",
+            "L3MON4D3/LuaSnip",
+            "windwp/nvim-autopairs",
+        },
+        config = function()
+            local cmp = require("cmp")
+            local cmp_autopairs = require("nvim-autopairs.completion.cmp")
+
+            cmp.setup({
+                snippet = {
+                    expand = function(args)
+                        require('luasnip').lsp_expand(args.body)
+                    end,
+                },
+
+                mapping = cmp.mapping.preset.insert({
+                    ['<C-Space>'] = cmp.mapping.complete(),
+                    ['<CR>'] = cmp.mapping({
+                        i = function(fallback)
+                            if cmp.visible() and cmp.get_active_entry() then
+                                cmp.confirm({ behavior = cmp.ConfirmBehavior.Replace, select = false })
+                            else
+                                fallback()
+                            end
+                        end,
+                        s = cmp.mapping.confirm({ select = true }),
+                        c = cmp.mapping.confirm({ behavior = cmp.ConfirmBehavior.Replace, select = true }),
+                    }),
+                    ['<Tab>'] = cmp.mapping(function(fallback)
+                        if cmp.visible() then
+                            cmp.select_next_item()
+                        else
+                            fallback()
+                        end
+                    end, { 'i', 's' }),
+                    ['<S-Tab>'] = cmp.mapping(function(fallback)
+                        if cmp.visible() then
+                            cmp.select_prev_item()
+                        else
+                            fallback()
+                        end
+                    end, { 'i', 's' }),
+                }),
+
+                sources = cmp.config.sources({
+                    { name = 'nvim_lsp' },
+                })
+            })
+
+            cmp.event:on(
+                "confirm_done",
+                cmp_autopairs.on_confirm_done()
+            )
+        end
+    },
+    {
+        "nvim-lualine/lualine.nvim",
+        dependencies = { "nvim-tree/nvim-web-devicons" },
+        config = function()
+            require("lualine").setup {
+                sections = {
+                    lualine_y = { 'lsp_status' }
+                },
+                extensions = {
+                    'lazy',
+                    'nvim-dap-ui',
+                },
+            }
+        end
+    },
+    {
+        "folke/lazydev.nvim",
+        ft = "lua",
+        opts = {
+            library = {
+                { path = "luvit-meta/library", words = { "vim%.uv" } },
+            },
+        },
+    },
+    {
+        "Bilal2453/luvit-meta", lazy = true,
+    },
+    {
+        "windwp/nvim-autopairs",
+        event = "InsertEnter",
+        config = true,
+    },
+})
+
+-- OPTIONS
+vim.opt.number = true -- Show line numbers in a column.
+vim.opt.relativenumber = true
+
+-- Case-insensitive searching UNLESS \C or one or more capital letters in the search term
+vim.opt.ignorecase = true
+vim.opt.smartcase = true
+
+vim.opt.cursorline = true -- Highlight the line where the cursor is on.
+vim.opt.scrolloff = 10    -- Keep this many screen lines above/below the cursor.
+vim.opt.list = true       -- Show <tab> and trailing spaces.
+vim.opt.wrap = false
+vim.opt.tabstop = 4
+vim.opt.shiftwidth = 4
+vim.opt.expandtab = true
+vim.opt.exrc = true
+vim.opt.showmode = false
+
+vim.diagnostic.config({ virtual_text = true })
+
+-- If performing an operation that would fail due to unsaved changes in the buffer (like `:q`),
+-- instead raise a dialog asking if you wish to save the current file(s). See `:h 'confirm'`
+vim.opt.confirm = true
+
+-- Sync clipboard between OS and Neovim. Schedule the setting after `UIEnter` because it can
+-- increase startup-time. Remove this option if you want your OS clipboard to remain independent.
+-- See `:h 'clipboard'`
+vim.api.nvim_create_autocmd('UIEnter', {
+    callback = function()
+        vim.opt.clipboard = 'unnamedplus'
+    end,
+})
+
+-- KEYMAPS
+-- Use <Esc> to exit terminal mode
+vim.keymap.set('t', '<Esc>', '<C-\\><C-n>')
+
+-- Map <A-j>, <A-k>, <A-h>, <A-l> to navigate between windows in any modes
+vim.keymap.set({ 't', 'i' }, '<A-h>', '<C-\\><C-n><C-w>h')
+vim.keymap.set({ 't', 'i' }, '<A-j>', '<C-\\><C-n><C-w>j')
+vim.keymap.set({ 't', 'i' }, '<A-k>', '<C-\\><C-n><C-w>k')
+vim.keymap.set({ 't', 'i' }, '<A-l>', '<C-\\><C-n><C-w>l')
+vim.keymap.set({ 'n' }, '<A-h>', '<C-w>h')
+vim.keymap.set({ 'n' }, '<A-j>', '<C-w>j')
+vim.keymap.set({ 'n' }, '<A-k>', '<C-w>k')
+vim.keymap.set({ 'n' }, '<A-l>', '<C-w>l')
+vim.keymap.set('n', '<Esc>', '<cmd>noh<cr>')
+
+-- AUTOCOMMANDS (EVENT HANDLERS)
+-- Highlight when yanking (copying) text.
+-- Try it with `yap` in normal mode. See `:h vim.hl.on_yank()`
+vim.api.nvim_create_autocmd('TextYankPost', {
+    desc = 'Highlight when yanking (copying) text',
+    callback = function()
+        vim.hl.on_yank()
+    end,
+})
+
+-- USER COMMANDS: DEFINE CUSTOM COMMANDS
