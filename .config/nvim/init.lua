@@ -246,6 +246,12 @@ require("lazy").setup({
         event = "InsertEnter",
         config = true,
     },
+    {
+        "stevearc/oil.nvim",
+        opts = {},
+        dependencies = { "nvim-tree/nvim-web-devicons" },
+        lazy = false,
+    },
 })
 
 -- OPTIONS
