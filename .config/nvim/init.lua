@@ -61,8 +61,8 @@ require("lazy").setup({
                         buffer = event.buf,
                         desc = "Switch Source/Header (C/C++)",
                     })
-                    vim.keymap.set('n', '<leader>gn', function() vim.diagnostic.jump { count = 1} end)
-                    vim.keymap.set('n', '<leader>gp', function() vim.diagnostic.jump { count = -1} end)
+                    vim.keymap.set('n', '<leader>gn', function() vim.diagnostic.jump { count = 1 } end)
+                    vim.keymap.set('n', '<leader>gp', function() vim.diagnostic.jump { count = -1 } end)
 
                     local fzf = require('fzf-lua')
                     vim.keymap.set('n', '<leader>fs', fzf.lsp_document_symbols, { desc = "Document Symbols" })
@@ -244,7 +244,12 @@ require("lazy").setup({
     {
         "windwp/nvim-autopairs",
         event = "InsertEnter",
-        config = true,
+        config = function()
+            require('nvim-autopairs').setup {
+                ignored_next_char = "[%w%.]",
+                check_ts = true,
+            }
+        end,
     },
     {
         "stevearc/oil.nvim",
