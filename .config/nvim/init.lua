@@ -32,7 +32,7 @@ require("lazy").setup({
         lazy = false,
         build = ":TSUpdate",
         config = function()
-            require('nvim-treesitter').install({ 'c', 'cpp', 'lua', 'vim', 'vimdoc', 'cmake' }):wait(300000)
+            require('nvim-treesitter').install({ 'c', 'cpp', 'lua', 'vim', 'vimdoc', 'cmake', 'hlsl', 'markdown' }):wait(300000)
         end
     },
     {
@@ -154,6 +154,8 @@ require("lazy").setup({
             vim.keymap.set("n", "<leader>fg", fzf.live_grep, { desc = "Live Grep (Search Text)" })
             vim.keymap.set("n", "<leader>fb", fzf.buffers, { desc = "Find Open Buffers" })
             vim.keymap.set("n", "<leader>fh", fzf.help_tags, { desc = "Search Help Tags" })
+            vim.keymap.set("n", "<leader>fr", fzf.lsp_references, { desc = "Find References" })
+            vim.keymap.set("n", "<leader>fs", fzf.lsp_document_symbols, { desc = "Document Symbols" })
         end
     },
     {
@@ -162,6 +164,8 @@ require("lazy").setup({
             "hrsh7th/cmp-nvim-lsp",
             "L3MON4D3/LuaSnip",
             "windwp/nvim-autopairs",
+            "hrsh7th/cmp-buffer",
+            "hrsh7th/cmp-path",
         },
         config = function()
             local cmp = require("cmp")
@@ -185,7 +189,6 @@ require("lazy").setup({
                             end
                         end,
                         s = cmp.mapping.confirm({ select = true }),
-                        c = cmp.mapping.confirm({ behavior = cmp.ConfirmBehavior.Replace, select = true }),
                     }),
                     ['<Tab>'] = cmp.mapping(function(fallback)
                         if cmp.visible() then
@@ -205,6 +208,8 @@ require("lazy").setup({
 
                 sources = cmp.config.sources({
                     { name = 'nvim_lsp' },
+                    { name = 'path' },
+                    { name = 'buffer',  keyword_length = 3 },
                 })
             })
 
@@ -257,6 +262,21 @@ require("lazy").setup({
         dependencies = { "nvim-tree/nvim-web-devicons" },
         lazy = false,
     },
+    {
+        "j-hui/fidget.nvim",
+        opts = {},
+    },
+    {
+        "kylechui/nvim-surround",
+        event = "VeryLazy",
+    },
+    {
+        'MeanderingProgrammer/render-markdown.nvim',
+        dependencies = { 'nvim-treesitter/nvim-treesitter', 'nvim-tree/nvim-web-devicons' },
+        opts = {
+            completions = { lsp = { enabled = true } },
+        },
+    }
 })
 
 -- OPTIONS
