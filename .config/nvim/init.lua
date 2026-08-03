@@ -136,6 +136,15 @@ require("lazy").setup({
             vim.keymap.set("n", "<leader>de", function() require('dapui').eval() end, { desc = "Debug: Evaluate" })
             vim.keymap.set("n", "<leader>k", dap.up, { desc = "Debug: Go Up Stack Frame" })
             vim.keymap.set("n", "<leader>j", dap.down, { desc = "Debug: Go Down Stack Frame" })
+
+            vim.api.nvim_create_autocmd("FileType", {
+                pattern = { "dap-repl", "dap-console" },
+                callback = function(args)
+                    vim.api.nvim_buf_call(args.buf, function()
+                        vim.cmd("normal! G")
+                    end)
+                end,
+            })
         end,
     },
     {
@@ -276,7 +285,21 @@ require("lazy").setup({
         opts = {
             completions = { lsp = { enabled = true } },
         },
-    }
+    },
+    {
+        "kdheepak/lazygit.nvim",
+        lazy = true,
+        cmd = {
+            "LazyGit",
+            "LazyGitConfig",
+            "LazyGitCurrentFile",
+            "LazyGitFilter",
+            "LazyGitFilterCurrentFile",
+        },
+        keys = {
+            { "<leader>lg", "<cmd>LazyGit<CR>", desc = "LazyGit" }
+        },
+    },
 })
 
 -- OPTIONS
