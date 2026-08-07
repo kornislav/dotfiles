@@ -319,6 +319,20 @@ require("lazy").setup({
             completions = { lsp = { enabled = true } },
         },
     },
+    {
+        "kdheepak/lazygit.nvim",
+        lazy = true,
+        cmd = {
+            "LazyGit",
+            "LazyGitConfig",
+            "LazyGitCurrentFile",
+            "LazyGitFilter",
+            "LazyGitFilterCurrentFile",
+        },
+        keys = {
+            { "<leader>lg", "<cmd>LazyGit<CR>", desc = "LazyGit" }
+        },
+    },
 })
 
 -- OPTIONS
