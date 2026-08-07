@@ -28,6 +28,34 @@ require("lazy").setup({
         end,
     },
     {
+        "williamboman/mason.nvim",
+        dependencies = {
+            "williamboman/mason-lspconfig.nvim",
+            "jay-babu/mason-nvim-dap.nvim",
+        },
+        config = function()
+            require("mason").setup {
+                ui = {
+                    icons = {
+                        package_installed = "✓",
+                        package_pending = "➜",
+                        package_uninstalled = "✗",
+                    },
+                },
+            }
+
+            require("mason-lspconfig").setup {
+                ensure_installed = { "clangd", "lua_ls" },
+                automatic_installation = true,
+            }
+
+            require("mason-nvim-dap").setup {
+                ensure_installed = { "codelldb" },
+                automatic_installation = true,
+            }
+        end,
+    },
+    {
         "nvim-treesitter/nvim-treesitter",
         lazy = false,
         build = ":TSUpdate",
@@ -37,20 +65,21 @@ require("lazy").setup({
     },
     {
         "neovim/nvim-lspconfig",
+        dependencies = {
+            "williamboman/mason.nvim",
+            "williamboman/mason-lspconfig.nvim",
+            "hrsh7th/cmp-nvim-lsp",
+        },
         config = function()
             local capabilities = require('cmp_nvim_lsp').default_capabilities()
-            -- Initialize clangd
-            vim.lsp.config('clangd', {
-                -- clangd will automatically look for compile_commands.json
-                cmd = { "clangd", "--background-index" },
-                capabilities = capabilities,
-            })
-            vim.lsp.enable('clangd')
 
-            vim.lsp.config('lua_ls', {
-                capabilities = capabilities,
+            vim.lsp.config("*", {
+                capabilities = capabilities
             })
-            vim.lsp.enable('lua_ls')
+
+            vim.lsp.config("clangd", {
+                cmd = { "clangd", "--background-index", "--clang-tidy" },
+            })
 
             vim.api.nvim_create_autocmd('LspAttach', {
                 desc = 'LSP actions',
@@ -105,16 +134,19 @@ require("lazy").setup({
                 dapui.close()
             end
 
-            dap.adapters.lldb = {
-                type = "executable",
-                command = "/usr/bin/lldb-dap",
-                name = "lldb",
+            dap.adapters.codelldb = {
+                type = "server",
+                port = "${port}",
+                executable = {
+                    command = vim.fn.stdpath("data") .. "/mason/bin/codelldb",
+                    args = { "--port", "${port}" },
+                },
             }
 
             dap.configurations.cpp = {
                 {
                     name = "Launch Debugger",
-                    type = "lldb",
+                    type = "codelldb",
                     request = "launch",
                     program = function()
                         return vim.fn.input("Path to executable: ", vim.fn.getcwd() .. "/", "file")
@@ -123,6 +155,7 @@ require("lazy").setup({
                         return vim.fn.input("Working directory: ", vim.fn.getcwd() .. "/", "dir")
                     end,
                     stopOnEntry = false,
+                    showDisassembly = "never",
                     args = {},
                 },
             }
@@ -284,20 +317,6 @@ require("lazy").setup({
         dependencies = { 'nvim-treesitter/nvim-treesitter', 'nvim-tree/nvim-web-devicons' },
         opts = {
             completions = { lsp = { enabled = true } },
-        },
-    },
-    {
-        "kdheepak/lazygit.nvim",
-        lazy = true,
-        cmd = {
-            "LazyGit",
-            "LazyGitConfig",
-            "LazyGitCurrentFile",
-            "LazyGitFilter",
-            "LazyGitFilterCurrentFile",
-        },
-        keys = {
-            { "<leader>lg", "<cmd>LazyGit<CR>", desc = "LazyGit" }
         },
     },
 })
