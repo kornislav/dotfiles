@@ -171,11 +171,26 @@ require("lazy").setup({
             vim.keymap.set("n", "<leader>j", dap.down, { desc = "Debug: Go Down Stack Frame" })
 
             vim.api.nvim_create_autocmd("FileType", {
-                pattern = { "dap-repl", "dap-console" },
+                pattern = { "dap-repl" },
                 callback = function(args)
                     vim.api.nvim_buf_call(args.buf, function()
                         vim.cmd("normal! G")
                     end)
+                end,
+            })
+
+            vim.api.nvim_create_autocmd("FileType", {
+                pattern = { "dapui_console" },
+                callback = function(args)
+                    vim.api.nvim_buf_attach(args.buf, false, {
+                        on_lines = function(_, buf)
+                            local win = vim.fn.bufwinid(buf)
+                            if win ~= -1 then
+                                local line_count = vim.api.nvim_buf_line_count(buf)
+                                pcall(vim.api.nvim_win_set_cursor, win, { line_count, 0 })
+                            end
+                        end,
+                    })
                 end,
             })
         end,
@@ -389,7 +404,17 @@ vim.keymap.set('n', '<Esc>', '<cmd>noh<cr>')
 vim.api.nvim_create_autocmd('TextYankPost', {
     desc = 'Highlight when yanking (copying) text',
     callback = function()
-        vim.hl.on_yank()
+        (vim.hl.hl_op or vim.hl.on_yank)()
+    end,
+})
+
+vim.api.nvim_create_autocmd("FileType", {
+    pattern = "qf",
+    callback = function()
+        vim.fn.matchadd("DiagnosticError", "\\cerror:.*")
+        vim.fn.matchadd("DiagnosticWarn", "\\cwarning:.*")
+        vim.fn.matchadd("DiagnosticInfo", "\\cnote:.*")
+        vim.fn.matchadd("String", "\\[\\s*\\d\\+%\\]")
     end,
 })
 
