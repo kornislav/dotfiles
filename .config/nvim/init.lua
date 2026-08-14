@@ -131,7 +131,33 @@ require("lazy").setup({
             local dap = require('dap')
             local dapui = require('dapui')
 
-            dapui.setup()
+            ---@diagnostic disable-next-line: missing-fields
+            dapui.setup {
+                layouts = { {
+                    elements = { {
+                        id = "console",
+                        size = 0.33
+                    }, {
+                        id = "stacks",
+                        size = 0.33
+                    }, {
+                        id = "scopes",
+                        size = 0.33
+                    } },
+                    position = "bottom",
+                    size = 10
+                }, {
+                    elements = { {
+                        id = "breakpoints",
+                        size = 0.4
+                    }, {
+                        id = "watches",
+                        size = 0.6
+                    } },
+                    position = "top",
+                    size = 3
+                } },
+            }
 
             dap.listeners.after.event_initialized["dapui_config"] = function()
                 dapui.open()
@@ -176,7 +202,7 @@ require("lazy").setup({
             vim.keymap.set("n", "<F10>", dap.step_over, { desc = "Debug: Step Over" })
             vim.keymap.set("n", "<F11>", dap.step_into, { desc = "Debug: Step Into" })
             vim.keymap.set("n", "<F12>", dap.step_out, { desc = "Debug: Step Out" })
-            vim.keymap.set("n", "<leader>de", function() require('dapui').eval() end,
+            vim.keymap.set("n", "<leader>de", function() for _ = 1, 2 do require('dapui').eval() end end,
                 { desc = "Debug: Evaluate" })
             vim.keymap.set("n", "<leader>k", dap.up, { desc = "Debug: Go Up Stack Frame" })
             vim.keymap.set("n", "<leader>j", dap.down, { desc = "Debug: Go Down Stack Frame" })
@@ -204,7 +230,41 @@ require("lazy").setup({
                     })
                 end,
             })
+
+            vim.fn.sign_define("DapBreakpoint", {
+                text = "●",
+                texthl = "DapBreakpointSign",
+                linehl = "",
+                numhl = "",
+            })
+            vim.fn.sign_define("DapBreakpointRejected", {
+                text = "○",
+                texthl = "DapBreakpointSign",
+                linehl = "",
+                numhl = "",
+            })
+            vim.api.nvim_set_hl(0, "DapBreakpointSign", { fg = "#aa0000" })
         end,
+    },
+    {
+        "theHamsta/nvim-dap-virtual-text",
+        dependencies = {
+            "mfussenegger/nvim-dap",
+            "nvim-treesitter/nvim-treesitter",
+        },
+        config = function()
+            require("nvim-dap-virtual-text").setup({
+                enabled = true,
+                enabled_commands = true,
+                highlight_changed_variables = true,
+                highlight_new_as_changed = false,
+                show_stop_reason = true,
+                --commented = true,
+                --only_first_definition = true,
+                all_references = true,
+                clear_on_continue = false,
+            })
+        end
     },
     {
         "ibhagwan/fzf-lua",
@@ -402,6 +462,8 @@ vim.opt.shiftwidth = 4
 vim.opt.expandtab = true
 vim.opt.exrc = true
 vim.opt.showmode = false
+vim.opt.jumpoptions = "stack,view"
+vim.opt.undofile = true
 
 vim.diagnostic.config({ virtual_text = true })
 
