@@ -60,7 +60,8 @@ require("lazy").setup({
         lazy = false,
         build = ":TSUpdate",
         config = function()
-            require('nvim-treesitter').install({ 'c', 'cpp', 'lua', 'vim', 'vimdoc', 'cmake', 'hlsl', 'markdown' }):wait(300000)
+            require('nvim-treesitter').install({ 'c', 'cpp', 'lua', 'vim', 'vimdoc', 'cmake', 'hlsl',
+                'markdown' }):wait(300000)
         end
     },
     {
@@ -85,16 +86,24 @@ require("lazy").setup({
                 desc = 'LSP actions',
                 callback = function(event)
                     vim.keymap.set('n', 'K', vim.lsp.buf.hover, { desc = "Hover Documentation" })
-                    vim.keymap.set('n', 'gd', vim.lsp.buf.definition, { desc = "Go to Definition" })
+                    vim.keymap.set('n', '<leader>gd', vim.lsp.buf.definition,
+                        { desc = "Go to Definition" })
                     vim.keymap.set('n', '<leader>a', '<cmd>LspClangdSwitchSourceHeader<cr>', {
                         buffer = event.buf,
                         desc = "Switch Source/Header (C/C++)",
                     })
-                    vim.keymap.set('n', '<leader>gn', function() vim.diagnostic.jump { count = 1 } end)
-                    vim.keymap.set('n', '<leader>gp', function() vim.diagnostic.jump { count = -1 } end)
+                    vim.keymap.set('n', '<leader>gn',
+                        function() vim.diagnostic.jump { count = 1 } end,
+                        { desc = "Go to next error" })
+                    vim.keymap.set('n', '<leader>gp',
+                        function() vim.diagnostic.jump { count = -1 } end,
+                        { desc = "Go to previous error" })
+                    vim.keymap.set('n', '<leader>gk', vim.diagnostic.open_float,
+                        { desc = "Show full error" })
 
                     local fzf = require('fzf-lua')
-                    vim.keymap.set('n', '<leader>fs', fzf.lsp_document_symbols, { desc = "Document Symbols" })
+                    vim.keymap.set('n', '<leader>fs', fzf.lsp_document_symbols,
+                        { desc = "Document Symbols" })
 
                     vim.keymap.set({ 'n', 'v' }, '<leader>ca', fzf.lsp_code_actions, {
                         buffer = event.buf,
@@ -149,7 +158,8 @@ require("lazy").setup({
                     type = "codelldb",
                     request = "launch",
                     program = function()
-                        return vim.fn.input("Path to executable: ", vim.fn.getcwd() .. "/", "file")
+                        return vim.fn.input("Path to executable: ", vim.fn.getcwd() .. "/",
+                            "file")
                     end,
                     cwd = function()
                         return vim.fn.input("Working directory: ", vim.fn.getcwd() .. "/", "dir")
@@ -166,7 +176,8 @@ require("lazy").setup({
             vim.keymap.set("n", "<F10>", dap.step_over, { desc = "Debug: Step Over" })
             vim.keymap.set("n", "<F11>", dap.step_into, { desc = "Debug: Step Into" })
             vim.keymap.set("n", "<F12>", dap.step_out, { desc = "Debug: Step Out" })
-            vim.keymap.set("n", "<leader>de", function() require('dapui').eval() end, { desc = "Debug: Evaluate" })
+            vim.keymap.set("n", "<leader>de", function() require('dapui').eval() end,
+                { desc = "Debug: Evaluate" })
             vim.keymap.set("n", "<leader>k", dap.up, { desc = "Debug: Go Up Stack Frame" })
             vim.keymap.set("n", "<leader>j", dap.down, { desc = "Debug: Go Down Stack Frame" })
 
@@ -280,13 +291,28 @@ require("lazy").setup({
         "nvim-lualine/lualine.nvim",
         dependencies = { "nvim-tree/nvim-web-devicons" },
         config = function()
+            local function get_win_number() return "[" .. vim.api.nvim_win_get_number(0) .. "]" end
+            local function modify_extension(extension_name)
+                local ext = require("lualine.extensions." .. extension_name)
+                table.insert(ext.sections.lualine_a, 1, get_win_number)
+                return ext
+            end
+
             require("lualine").setup {
                 sections = {
-                    lualine_y = { 'lsp_status' }
+                    lualine_a = { get_win_number, 'mode' },
+                    lualine_c = { { 'filename', symbols = { modified = "[*]" } } },
+                    lualine_x = { 'searchcount', 'filetype' },
+                    lualine_y = { 'lsp_status' },
+                },
+                inactive_sections = {
+                    lualine_a = { get_win_number },
                 },
                 extensions = {
-                    'lazy',
-                    'nvim-dap-ui',
+                    modify_extension('lazy'),
+                    modify_extension('nvim-dap-ui'),
+                    modify_extension('oil'),
+                    modify_extension('quickfix'),
                 },
             }
         end
@@ -361,6 +387,15 @@ vim.opt.smartcase = true
 vim.opt.cursorline = true -- Highlight the line where the cursor is on.
 vim.opt.scrolloff = 10    -- Keep this many screen lines above/below the cursor.
 vim.opt.list = true       -- Show <tab> and trailing spaces.
+vim.opt.listchars = {
+    tab = "▏ ",
+    leadmultispace = "▏   ",
+    trail = "·",
+    multispace = "·",
+    extends = "…",
+    precedes = "…",
+    nbsp = "‿",
+}
 vim.opt.wrap = false
 vim.opt.tabstop = 4
 vim.opt.shiftwidth = 4
@@ -384,23 +419,18 @@ vim.api.nvim_create_autocmd('UIEnter', {
 })
 
 -- KEYMAPS
--- Use <Esc> to exit terminal mode
-vim.keymap.set('t', '<Esc>', '<C-\\><C-n>')
-
--- Map <A-j>, <A-k>, <A-h>, <A-l> to navigate between windows in any modes
-vim.keymap.set({ 't', 'i' }, '<A-h>', '<C-\\><C-n><C-w>h')
-vim.keymap.set({ 't', 'i' }, '<A-j>', '<C-\\><C-n><C-w>j')
-vim.keymap.set({ 't', 'i' }, '<A-k>', '<C-\\><C-n><C-w>k')
-vim.keymap.set({ 't', 'i' }, '<A-l>', '<C-\\><C-n><C-w>l')
-vim.keymap.set({ 'n' }, '<A-h>', '<C-w>h')
-vim.keymap.set({ 'n' }, '<A-j>', '<C-w>j')
-vim.keymap.set({ 'n' }, '<A-k>', '<C-w>k')
-vim.keymap.set({ 'n' }, '<A-l>', '<C-w>l')
+-- disable search highlight with esc
 vim.keymap.set('n', '<Esc>', '<cmd>noh<cr>')
 
+-- map leader followed by window number to jump to that window
+for i = 1, 9 do
+    local lhs = '<leader>' .. i
+    local rhs = i .. '<C-w>w'
+    vim.keymap.set('n', lhs, rhs, { desc = "Move to window " .. i })
+end
+
 -- AUTOCOMMANDS (EVENT HANDLERS)
--- Highlight when yanking (copying) text.
--- Try it with `yap` in normal mode. See `:h vim.hl.on_yank()`
+-- highlight yanked text
 vim.api.nvim_create_autocmd('TextYankPost', {
     desc = 'Highlight when yanking (copying) text',
     callback = function()
@@ -408,6 +438,7 @@ vim.api.nvim_create_autocmd('TextYankPost', {
     end,
 })
 
+-- pretty colors in quickfix list
 vim.api.nvim_create_autocmd("FileType", {
     pattern = "qf",
     callback = function()
