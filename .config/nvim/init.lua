@@ -65,6 +65,77 @@ require("lazy").setup({
         end
     },
     {
+        "nvim-treesitter/nvim-treesitter-textobjects",
+        dependencies = { "nvim-treesitter/nvim-treesitter" },
+        config = function()
+            require("nvim-treesitter-textobjects").setup {
+                select = { lookahead = true, },
+            }
+
+            local select = require("nvim-treesitter-textobjects.select")
+            vim.keymap.set({ "x", "o" }, "af", function() select.select_textobjects("@function.outer", "textobjects") end,
+                { desc = "Select around function" })
+            vim.keymap.set({ "x", "o" }, "if", function() select.select_textobjects("@function.inner", "textobjects") end,
+                { desc = "Select inner function" })
+            vim.keymap.set({ "x", "o" }, "ac", function() select.select_textobjects("@class.outer", "textobjects") end,
+                { desc = "Select around class" })
+            vim.keymap.set({ "x", "o" }, "ic", function() select.select_textobjects("@class.inner", "textobjects") end,
+                { desc = "Select inner class" })
+            vim.keymap.set({ "x", "o" }, "aa",
+                function() select.select_textobjects("@parameter.outer", "textobjects") end,
+                { desc = "Select around parameter" })
+            vim.keymap.set({ "x", "o" }, "ia",
+                function() select.select_textobjects("@parameter.inner", "textobjects") end,
+                { desc = "Select inner parameter" })
+
+            local move = require("nvim-treesitter-textobjects.move")
+            vim.keymap.set({ "n", "x", "o" }, "]f", function() move.goto_next_start("@function.outer") end,
+                { desc = "Next function start" })
+            vim.keymap.set({ "n", "x", "o" }, "[f", function() move.goto_previous_start("@function.outer") end,
+                { desc = "Previous function start" })
+        end,
+    },
+    {
+        "Wansmer/sibling-swap.nvim",
+        dependencies = { "nvim-treesitter/nvim-treesitter" },
+        config = function()
+            local swap = require("sibling-swap")
+            ---@diagnostic disable-next-line: missing-fields
+            swap.setup {
+                use_default_keymaps = false,
+                highlight_node_at_cursor = true,
+                allowed_separators = {
+                    ",", ";", "and", "or", "&&", "&", "||", "|", "==", "=", ">", "<", "-", "+", ["*"] = true, ["/"] = true, ["%"] = true, ["!="] = true,
+                },
+            }
+
+            vim.keymap.set("n", "<leader>sl", swap.swap_with_right_with_opp, { desc = "Swap node right" })
+            vim.keymap.set("n", "<leader>sr", swap.swap_with_left_with_opp, { desc = "Swap node left" })
+        end,
+    },
+    {
+        "chrisgrieser/nvim-spider",
+        keys = {
+            { "rw",  "<cmd>lua require('spider').motion('w')<cr>",  mode = { "n", "o", "x" } },
+            { "re",  "<cmd>lua require('spider').motion('e')<cr>",  mode = { "n", "o", "x" } },
+            { "rb",  "<cmd>lua require('spider').motion('b')<cr>",  mode = { "n", "o", "x" } },
+            { "rge", "<cmd>lua require('spider').motion('ge')<cr>", mode = { "n", "o", "x" } },
+        }
+    },
+    {
+        "chrisgrieser/nvim-various-textobjs",
+        keys = {
+            { "irw", "<cmd>lua require('various-textobjs').subword('inner')<cr>",       mode = { "o", "x" } },
+            { "arw", "<cmd>lua require('various-textobjs').subword('outer')<cr>",       mode = { "o", "x" } },
+            { "C",   "<cmd>lua require('various-textobjs').toNextClosingBracket()<cr>", mode = { "o", "x" } },
+            { "io",  "<cmd>lua require('various-textobjs').anyBracket('inner')<cr>",    mode = { "o", "x" } },
+            { "ao",  "<cmd>lua require('various-textobjs').anyBracket('outer')<cr>",    mode = { "o", "x" } },
+            { "Q",   "<cmd>lua require('various-textobjs').toNextQuotationMark()<cr>",  mode = { "o", "x" } },
+            { "iq",  "<cmd>lua require('various-textobjs').anyQuote('inner')<cr>",      mode = { "o", "x" } },
+            { "aq",  "<cmd>lua require('various-textobjs').anyQuote('outer')<cr>",      mode = { "o", "x" } },
+        }
+    },
+    {
         "neovim/nvim-lspconfig",
         dependencies = {
             "williamboman/mason.nvim",
@@ -120,6 +191,22 @@ require("lazy").setup({
                 end
             })
         end
+    },
+    {
+        "ray-x/lsp_signature.nvim",
+        event = "VeryLazy",
+        opts = {
+            bind = true,
+            floating_window = true,
+            floating_window_above_cur_line = true,
+            floating_window_off_x = 1,
+            floating_window_off_y = 0,
+            hint_enable = false,
+            handler_opts = {
+                border = "rounded",
+            },
+            toggle_key = "<C-k>",
+        },
     },
     {
         "mfussenegger/nvim-dap",
@@ -192,6 +279,7 @@ require("lazy").setup({
                     end,
                     stopOnEntry = false,
                     showDisassembly = "never",
+                    sourceLanguages = { "cpp" },
                     args = {},
                 },
             }
@@ -401,9 +489,14 @@ require("lazy").setup({
     },
     {
         "stevearc/oil.nvim",
-        opts = {},
         dependencies = { "nvim-tree/nvim-web-devicons" },
         lazy = false,
+        config = function()
+            local oil = require('oil')
+            oil.setup {}
+
+            vim.keymap.set("n", "<leader>o", "<cmd>Oil<cr>", { desc = "Open Oil" })
+        end,
     },
     {
         "j-hui/fidget.nvim",
