@@ -73,19 +73,19 @@ require("lazy").setup({
             }
 
             local select = require("nvim-treesitter-textobjects.select")
-            vim.keymap.set({ "x", "o" }, "af", function() select.select_textobjects("@function.outer", "textobjects") end,
+            vim.keymap.set({ "x", "o" }, "af", function() select.select_textobject("@function.outer", "textobjects") end,
                 { desc = "Select around function" })
-            vim.keymap.set({ "x", "o" }, "if", function() select.select_textobjects("@function.inner", "textobjects") end,
+            vim.keymap.set({ "x", "o" }, "if", function() select.select_textobject("@function.inner", "textobjects") end,
                 { desc = "Select inner function" })
-            vim.keymap.set({ "x", "o" }, "ac", function() select.select_textobjects("@class.outer", "textobjects") end,
+            vim.keymap.set({ "x", "o" }, "ac", function() select.select_textobject("@class.outer", "textobjects") end,
                 { desc = "Select around class" })
-            vim.keymap.set({ "x", "o" }, "ic", function() select.select_textobjects("@class.inner", "textobjects") end,
+            vim.keymap.set({ "x", "o" }, "ic", function() select.select_textobject("@class.inner", "textobjects") end,
                 { desc = "Select inner class" })
             vim.keymap.set({ "x", "o" }, "aa",
-                function() select.select_textobjects("@parameter.outer", "textobjects") end,
+                function() select.select_textobject("@parameter.outer", "textobjects") end,
                 { desc = "Select around parameter" })
             vim.keymap.set({ "x", "o" }, "ia",
-                function() select.select_textobjects("@parameter.inner", "textobjects") end,
+                function() select.select_textobject("@parameter.inner", "textobjects") end,
                 { desc = "Select inner parameter" })
 
             local move = require("nvim-treesitter-textobjects.move")
