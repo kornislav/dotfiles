@@ -149,8 +149,13 @@ require("lazy").setup({
                 capabilities = capabilities
             })
 
+            local clangd_allow_list = {
+                vim.env.HOME .. '/.platformio/packages/toolchain-*/bin/*',
+                '/usr/bin/*'
+            }
+
             vim.lsp.config("clangd", {
-                cmd = { "clangd", "--background-index", "--clang-tidy" },
+                cmd = { "clangd", "--background-index", "--clang-tidy", "--query-driver=" .. table.concat(clangd_allow_list, ",") },
             })
 
             vim.api.nvim_create_autocmd('LspAttach', {
